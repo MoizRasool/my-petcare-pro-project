@@ -337,6 +337,134 @@ function signupWithGoogle() {
   alert('🔵 Google signup - coming soon!');
 }
 
+// ==================== HEALTH TRACKER ====================
+let healthTrackerData = {
+  vaccination: [],
+  weight: [],
+  medicine: [],
+  visits: [],
+  nutrition: [],
+  reports: []
+};
+
+function loadHealthTrackerData() {
+  const saved = localStorage.getItem('healthTrackerData');
+  if (saved) {
+    healthTrackerData = JSON.parse(saved);
+  }
+}
+
+function saveHealthTrackerData() {
+  localStorage.setItem('healthTrackerData', JSON.stringify(healthTrackerData));
+}
+
+function openHealthTracker(type, icon, title) {
+  loadHealthTrackerData();
+  
+  const modal = document.createElement('div');
+  modal.className = 'health-tracker-modal active';
+  modal.id = 'healthTrackerModal';
+  modal.onclick = (e) => {
+    if (e.target === modal) modal.remove();
+  };
+  
+  let inputLabel = 'Entry';
+  let placeholder = 'Add new ' + type + '...';
+  
+  if (type === 'vaccination') {
+    inputLabel = 'Vaccine Name';
+    placeholder = 'e.g., Rabies, DHPP...';
+  } else if (type === 'weight') {
+    inputLabel = 'Weight (kg)';
+    placeholder = 'e.g., 32.5';
+  } else if (type === 'medicine') {
+    inputLabel = 'Medicine Name';
+    placeholder = 'e.g., Amoxicillin...';
+  } else if (type === 'nutrition') {
+    inputLabel = 'Diet Plan';
+    placeholder = 'e.g., High-protein, Low-fat...';
+  }
+  
+  const entries = healthTrackerData[type] || [];
+  
+  modal.innerHTML = `
+    <div class="health-tracker-popup">
+      <button class="tracker-popup-close" onclick="document.getElementById('healthTrackerModal').remove()">×</button>
+      <div class="tracker-popup-title">${icon} ${title}</div>
+      <input type="text" class="tracker-popup-input" id="trackerInput" placeholder="${placeholder}">
+      <button class="tracker-popup-btn" onclick="addTrackerEntry('${type}')">+ Add Entry</button>
+      <div class="tracker-list">
+        ${entries.map((entry, idx) => `
+          <div class="tracker-list-item">
+            <span>${entry.value} ${entry.date ? '• ' + entry.date : ''}</span>
+            <button class="delete-btn" onclick="deleteTrackerEntry('${type}', ${idx})">🗑️</button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+  document.getElementById('trackerInput').focus();
+  document.getElementById('trackerInput').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') addTrackerEntry(type);
+  });
+}
+
+function addTrackerEntry(type) {
+  const input = document.getElementById('trackerInput');
+  const value = input.value.trim();
+  
+  if (!value) {
+    alert('Please enter a value');
+    return;
+  }
+  
+  if (!healthTrackerData[type]) {
+    healthTrackerData[type] = [];
+  }
+  
+  healthTrackerData[type].push({
+    value: value,
+    date: new Date().toLocaleDateString('en-PK')
+  });
+  
+  saveHealthTrackerData();
+  input.value = '';
+  
+  // Refresh the modal
+  const modal = document.getElementById('healthTrackerModal');
+  const title = modal.querySelector('.tracker-popup-title').textContent;
+  const [icon, ...titleParts] = title.split(' ');
+  modal.remove();
+  
+  // Reopen with updated data
+  const trackerType = Object.keys(healthTrackerData).find(key => 
+    healthTrackerData[key].includes(healthTrackerData[type][healthTrackerData[type].length - 1])
+  );
+  openHealthTracker(type, icon, titleParts.join(' '));
+}
+
+function deleteTrackerEntry(type, index) {
+  if (confirm('Delete this entry?')) {
+    healthTrackerData[type].splice(index, 1);
+    saveHealthTrackerData();
+    
+    const modal = document.getElementById('healthTrackerModal');
+    if (modal) {
+      const title = modal.querySelector('.tracker-popup-title').textContent;
+      const [icon, ...titleParts] = title.split(' ');
+      modal.remove();
+      openHealthTracker(type, icon, titleParts.join(' '));
+    }
+  }
+}
+
+// Make functions globally accessible
+window.openHealthTracker = openHealthTracker;
+window.addTrackerEntry = addTrackerEntry;
+window.deleteTrackerEntry = deleteTrackerEntry;
+
 // ==================== NEWSLETTER SUBSCRIPTION ====================
 function subscribeNewsletter(email = null) {
   const emailInput = email || document.getElementById('newsletter-email')?.value || document.getElementById('newsletter-email-accordion')?.value;
@@ -406,6 +534,7 @@ document.addEventListener('DOMContentLoaded', () => {
   console.log('DOM loaded, initializing puzzle stats...');
   updatePuzzleStats();
   loadChatHistory();
+  loadHealthTrackerData();
   
   // Add smooth scroll behavior
   document.querySelectorAll('a[href^="#"]').forEach(anchor => {

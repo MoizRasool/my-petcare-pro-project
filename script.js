@@ -164,7 +164,7 @@ function subscribeNewsletter(email = null) {
 
 // Emergency button
 function callEmergency() {
-  const phone = '+923007382273';
+  const phone = '+92300000000';
   window.location.href = `tel:${phone}`;
   alert('📞 Calling emergency vet service...');
 }
@@ -172,7 +172,7 @@ function callEmergency() {
 // WhatsApp button
 function openWhatsApp() {
   const message = 'Hi PetCare Pro, I need emergency pet care assistance!';
-  const phone = '923007382273';
+  const phone = '92000000000';
   const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
   window.open(url, '_blank');
 }

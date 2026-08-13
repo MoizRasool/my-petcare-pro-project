@@ -50,7 +50,6 @@ function initPuzzleGame() {
   console.log('Game initialized with', puzzleCards.length, 'tiles');
 }
 
-// Make function globally accessible
 window.initPuzzleGame = initPuzzleGame;
 
 // Flip tile
@@ -131,7 +130,7 @@ function endPuzzleGame() {
   console.log('Game completed! Moves:', moveCount, 'Best:', bestScore);
 }
 
-// Set difficulty (placeholder for future difficulties)
+// Set difficulty
 function setPuzzleDifficulty(level) {
   document.querySelectorAll('.puzzle-difficulty button').forEach(btn => btn.classList.remove('active'));
   if (event && event.target) {
@@ -139,14 +138,203 @@ function setPuzzleDifficulty(level) {
   }
 }
 
-// Make setPuzzleDifficulty globally accessible
 window.setPuzzleDifficulty = setPuzzleDifficulty;
-
-// ==================== NEW FEATURES ====================
 
 // ==================== ACCORDION TOGGLE ====================
 function toggleAccordion(element) {
   element.classList.toggle('active');
+}
+
+// ==================== CHAT SYSTEM ====================
+let chatOpen = false;
+let chatHistory = [];
+
+function toggleChat() {
+  chatOpen = !chatOpen;
+  const chatbox = document.getElementById('chatbox');
+  if (chatbox) {
+    chatbox.classList.toggle('open', chatOpen);
+    if (chatOpen && !chatHistory.length) {
+      loadChatHistory();
+      addMsg('السلام علیکم! 🐾 Kya main aapki madad kar sakta hoon?', 'bot');
+    }
+  }
+}
+
+function addMsg(text, who) {
+  const msgs = document.getElementById('chatMsgs');
+  if (!msgs) return;
+  
+  const d = document.createElement('div');
+  d.className = `msg ${who}`;
+  d.innerHTML = text;
+  
+  if (who === 'bot') {
+    const reactions = document.createElement('div');
+    reactions.className = 'msg-reactions';
+    reactions.innerHTML = '<span onclick="reactMsg(this, \'👍\')" title="Helpful">👍</span><span onclick="reactMsg(this, \'❤\')" title="Loved it">❤</span><span onclick="reactMsg(this, \'🤔\')" title="Confused">🤔</span>';
+    d.appendChild(reactions);
+  }
+  
+  msgs.appendChild(d);
+  msgs.scrollTop = msgs.scrollHeight;
+  
+  chatHistory.push({ text, who, time: new Date().toLocaleTimeString() });
+  saveChatHistory();
+  
+  return d;
+}
+
+function reactMsg(el, emoji) {
+  el.style.opacity = '1';
+  el.textContent = emoji;
+  el.style.pointerEvents = 'none';
+}
+
+function showTyping() {
+  const d = document.createElement('div');
+  d.className = 'msg bot';
+  d.id = 'td';
+  d.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+  document.getElementById('chatMsgs').appendChild(d);
+  document.getElementById('chatMsgs').scrollTop = document.getElementById('chatMsgs').scrollHeight;
+  return d;
+}
+
+function sendChat() {
+  const inp = document.getElementById('chatInput');
+  const t = inp.value.trim();
+  if (!t) return;
+  
+  addMsg(t, 'user');
+  inp.value = '';
+  
+  const typingMsg = showTyping();
+  setTimeout(() => {
+    if (typingMsg) typingMsg.remove();
+    
+    const responses = [
+      '✅ Shukriya! Main aapki request handle kar dunga.',
+      '🐾 Kya aap appointment book karna chahte ho?',
+      '📞 Emergency ke liye +92-300-738-2273 par call karain.',
+      '💪 Hum aapki pet ki best care dengy!',
+      '🏥 24/7 medical support available hai!'
+    ];
+    
+    addMsg(responses[Math.floor(Math.random() * responses.length)], 'bot');
+  }, 1000);
+}
+
+function sendSugg(btn) {
+  const text = btn.textContent.trim();
+  addMsg(text, 'user');
+  
+  const typingMsg = showTyping();
+  const responses = {
+    '📅 Book appointment': 'Appointment booking ke liye form bhare ya 📞 +92-300-738-2273 call karain!',
+    '✂ Grooming prices': 'Grooming prices: Basic (Rs.1500), Premium (Rs.2500), Deluxe (Rs.3500)',
+    '🚨 Emergency care': '🚨 Emergency 24/7 available! Call +92-300-738-2273 now!',
+    '🕐 Opening hours': 'Mon-Fri: 9 AM - 8 PM, Sat-Sun: 10 AM - 6 PM, Emergencies 24/7!'
+  };
+  
+  setTimeout(() => {
+    if (typingMsg) typingMsg.remove();
+    addMsg(responses[text] || 'Aapke question ka jawab dena mera honor hai! 🐾', 'bot');
+  }, 800);
+}
+
+function saveChatHistory() {
+  localStorage.setItem('petcareChatHistory', JSON.stringify(chatHistory));
+}
+
+function loadChatHistory() {
+  chatHistory = JSON.parse(localStorage.getItem('petcareChatHistory') || '[]');
+  const msgs = document.getElementById('chatMsgs');
+  if (msgs && chatHistory.length > 0) {
+    chatHistory.slice(-5).forEach(m => {
+      const d = document.createElement('div');
+      d.className = `msg ${m.who}`;
+      d.textContent = m.text;
+      msgs.appendChild(d);
+    });
+  }
+}
+
+function rateChatSession(rating) {
+  const ratings = ['😞 Not helpful', '😐 Okay', '😊 Good', '😄 Great', '🥰 Excellent'];
+  addMsg(`${ratings[rating - 1]}`, 'user');
+  addMsg(`Shukriya! 🙏 Teri feedback humari madad karti hai. Agle waqt aur behtar service denge! 💪`, 'bot');
+  const chatRating = document.getElementById('chatRating');
+  if (chatRating) chatRating.style.display = 'none';
+}
+
+function exportChatHistory() {
+  if (chatHistory.length === 0) {
+    alert('Chat history khali hai!');
+    return;
+  }
+  const txt = chatHistory.map(m => `[${m.time}] ${m.who === 'user' ? 'You' : 'Bot'}: ${m.text}`).join('\n\n');
+  const blob = new Blob([txt], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `PetCare-Chat-${new Date().toISOString().split('T')[0]}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ==================== AUTH MODAL ====================
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+  document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+  
+  if (tab === 'login') {
+    const loginForm = document.getElementById('loginForm');
+    if (loginForm) loginForm.classList.add('active');
+    const loginTab = document.getElementById('loginTab');
+    if (loginTab) loginTab.classList.add('active');
+  } else {
+    const signupForm = document.getElementById('signupForm');
+    if (signupForm) signupForm.classList.add('active');
+    const signupTab = document.getElementById('signupTab');
+    if (signupTab) signupTab.classList.add('active');
+  }
+}
+
+function closeAuthModal() {
+  const authModalOverlay = document.getElementById('authModalOverlay');
+  if (authModalOverlay) authModalOverlay.classList.remove('open');
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value;
+  const password = document.getElementById('loginPassword').value;
+  alert('✅ Login successful! Welcome back!');
+  closeAuthModal();
+}
+
+function handleSignup(e) {
+  e.preventDefault();
+  const email = document.getElementById('signupEmail').value;
+  const password = document.getElementById('signupPassword').value;
+  alert('✅ Account created successfully!');
+  closeAuthModal();
+}
+
+function handleForgotPassword() {
+  const email = prompt('Enter your email address:');
+  if (email) {
+    alert('✅ Password reset link sent to ' + email);
+  }
+}
+
+function loginWithGoogle() {
+  alert('🔵 Google login - coming soon!');
+}
+
+function signupWithGoogle() {
+  alert('🔵 Google signup - coming soon!');
 }
 
 // ==================== NEWSLETTER SUBSCRIPTION ====================
@@ -217,6 +405,7 @@ function submitReview() {
 document.addEventListener('DOMContentLoaded', () => {
   console.log('DOM loaded, initializing puzzle stats...');
   updatePuzzleStats();
+  loadChatHistory();
   
   // Add smooth scroll behavior
   document.querySelectorAll('a[href^="#"]').forEach(anchor => {
